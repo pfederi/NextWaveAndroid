@@ -11,11 +11,13 @@ import java.net.URL
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * API client for the VesselData Vercel backend.
- * Endpoint: https://vesseldata-api.vercel.app/api/water-temperature
+ * API client for the next-wave-api backend (Coolify).
+ * Endpoint: https://api.nextwaveapp.ch/water-temperature
  * Returns water levels (and optionally temperature) for Swiss lakes.
  */
-class VesselDataApiClient {
+class VesselDataApiClient(
+    private val fetch: suspend () -> String = { URL(WATER_LEVELS_URL).readTextWithTimeout() }
+) {
 
     // Cache: lakeName -> WaterLevel, valid for 24 hours
     private val cache = ConcurrentHashMap<String, WaterLevel>()
@@ -28,7 +30,8 @@ class VesselDataApiClient {
     /**
      * Get water level for a specific lake.
      */
-    suspend fun getWaterLevel(lakeName: String): WaterLevel? = withContext(Dispatchers.IO) {
+    suspend fun getWaterLevel(stationLakeName: String): WaterLevel? = withContext(Dispatchers.IO) {
+        val lakeName = serverLakeName(stationLakeName)
         try {
             // Check single-lake cache
             val cached = cache[lakeName]
@@ -50,15 +53,14 @@ class VesselDataApiClient {
      */
     private suspend fun fetchAllLakes(): List<WaterLevel>? {
         // Check if we have a recent fetch
-        if (allLakesCache != null && System.currentTimeMillis() - allLakesCacheTime < cacheValidityMs) {
+        if (!allLakesCache.isNullOrEmpty() && System.currentTimeMillis() - allLakesCacheTime < cacheValidityMs) {
             return allLakesCache
         }
 
         try {
-            val url = "https://vesseldata-api.vercel.app/api/water-temperature"
-            Log.d(TAG, "Fetching water levels from: $url")
+            Log.d(TAG, "Fetching water levels from: $WATER_LEVELS_URL")
 
-            val responseText = URL(url).readTextWithTimeout()
+            val responseText = fetch()
             val response = Gson().fromJson(responseText, VesselDataResponse::class.java)
 
             val waterLevels = response.lakes?.map { lake ->
@@ -84,6 +86,7 @@ class VesselDataApiClient {
 
     companion object {
         private const val TAG = "VesselDataApiClient"
+        private const val WATER_LEVELS_URL = "https://api.nextwaveapp.ch/water-temperature"
 
         @Volatile
         private var instance: VesselDataApiClient? = null

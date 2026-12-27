@@ -30,28 +30,6 @@ data class LakeEnvironmentData(
 )
 
 /**
- * Response from the Alplakes API for current temperature (profile endpoint)
- */
-data class AlplakesProfileResponse(
-    val time: String? = null,
-    val depth: List<Double>? = null,
-    val temperature: List<Double>? = null
-)
-
-/**
- * Response from the VesselData water-temperature API
- */
-data class WaterLevelResponse(
-    val lakes: List<WaterLevelLake>? = null
-)
-
-data class WaterLevelLake(
-    val name: String,
-    val level: String? = null,
-    val temperature: String? = null
-)
-
-/**
  * Wetsuit thickness recommendation based on water temperature.
  * Based on Quiksilver wetsuit thickness guide.
  * Rule: if air + water < 30°C, go one size thicker.

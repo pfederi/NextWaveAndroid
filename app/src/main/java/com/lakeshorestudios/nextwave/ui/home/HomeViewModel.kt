@@ -63,7 +63,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val transportApiClient = TransportApiClient.getInstance()
     private val favoritesManager = FavoritesManager.getInstance(application)
     private val weatherRepository = WeatherRepository.getInstance(application)
-    private val lakeDataRepository = LakeDataRepository.getInstance(application)
+    private val lakeDataRepository = LakeDataRepository.getInstance()
     private val promoTileApiClient = PromoTileApiClient.getInstance()
     private val sharedPreferences = application.getSharedPreferences("app_settings", Context.MODE_PRIVATE)
     private val locationManager = application.getSystemService(Context.LOCATION_SERVICE) as LocationManager
