@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -49,10 +50,13 @@ import com.lakeshorestudios.nextwave.data.models.WaterLevelPoint
 import com.lakeshorestudios.nextwave.data.models.WaterLevelStats
 import com.lakeshorestudios.nextwave.ui.theme.LocalIsDarkTheme
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Date
 import java.util.Locale
+import kotlin.math.roundToInt
 
 private val dash = floatArrayOf(4f, 4f)
 
@@ -119,7 +123,7 @@ internal fun DashedLineSwatch() {
 }
 
 private const val HOUR_MS = 60 * 60 * 1000L
-private val hourWidth = 110.dp
+private val hourWidth = 120.dp
 private val timelineHeight = 104.dp
 private val axisHeight = 20.dp
 
@@ -130,7 +134,7 @@ private val axisHeight = 20.dp
 @Composable
 internal fun WaveTimelineChart(departures: List<Departure>, session: SurfSession, sunTimes: SunTimes) {
     val waves = remember(departures) { departures.sortedBy { it.departureDateTime } }
-    val start = waves.first().departureDateTime.time / HOUR_MS * HOUR_MS
+    val start = startOfHour(waves.first().departureDateTime)
     val lastEvent = maxOf(waves.last().departureDateTime.time, sunTimes.civilTwilightEnd.time)
     val hours = ((lastEvent - start + HOUR_MS - 1) / HOUR_MS).toInt().coerceAtLeast(1)
 
@@ -146,9 +150,13 @@ internal fun WaveTimelineChart(departures: List<Departure>, session: SurfSession
 
     val scrollState = rememberScrollState()
     val density = LocalDensity.current
-    LaunchedEffect(session) {
-        val target = position(session.start) - 24.dp
-        scrollState.scrollTo(with(density) { target.roundToPx() }.coerceAtLeast(0))
+    LaunchedEffect(start) {
+        // The width is only known after the first layout
+        val viewportWidth = snapshotFlow { scrollState.viewportSize }.first { it > 0 }
+        val hourWidthPx = with(density) { hourWidth.toPx() }
+        scrollState.animateScrollTo(
+            timelineScrollOffset(waves.first().departureDateTime, Date(), hourWidthPx, viewportWidth.toFloat())
+        )
     }
 
     val gridColor = MaterialTheme.colorScheme.outlineVariant
@@ -174,7 +182,7 @@ internal fun WaveTimelineChart(departures: List<Departure>, session: SurfSession
             drawNight(x(sunTimes.civilTwilightBegin), x(sunTimes.sunrise), x(sunTimes.sunset), x(sunTimes.civilTwilightEnd), plot, nightColor)
 
             drawRect(
-                Color(0xFFFFEB3B).copy(alpha = 0.3f),
+                Color(0xFFFFEB3B).copy(alpha = 0.2f),
                 Offset(x(session.start), 0f),
                 Size(x(session.end) - x(session.start), plot.height)
             )
@@ -235,3 +243,13 @@ private fun DrawScope.drawCenteredText(measurer: TextMeasurer, text: String, cen
     val layout = measurer.measure(text, style)
     drawText(layout, topLeft = Offset(center.x - layout.size.width / 2f, center.y + dy - layout.size.height / 2f))
 }
+
+/** Scroll offset in pixels that centres the current time; other days start at the beginning, like iOS */
+internal fun timelineScrollOffset(firstWave: Date, now: Date, hourWidth: Float, viewportWidth: Float): Int {
+    val zone = ZoneId.systemDefault()
+    if (firstWave.toInstant().atZone(zone).toLocalDate() != now.toInstant().atZone(zone).toLocalDate()) return 0
+    val position = (now.time - startOfHour(firstWave)).toFloat() / HOUR_MS * hourWidth
+    return (position - viewportWidth / 2).roundToInt().coerceAtLeast(0)
+}
+
+private fun startOfHour(date: Date): Long = date.time / HOUR_MS * HOUR_MS

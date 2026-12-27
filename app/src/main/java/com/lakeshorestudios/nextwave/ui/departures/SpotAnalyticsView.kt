@@ -31,6 +31,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Waves
 import com.lakeshorestudios.nextwave.data.api.WaterLevelHistoryApi
 import com.lakeshorestudios.nextwave.data.models.AverageWaterLevels
 import com.lakeshorestudios.nextwave.data.models.Departure
@@ -104,20 +106,6 @@ private fun SurfSessionsSection(departures: List<Departure>, sessions: List<Surf
     val best = sessions.first()
 
     SectionTitle("Best Surf Sessions")
-    Subtitle("Recommended Session")
-    AnalyticsCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.Star, contentDescription = null, tint = Color(0xFFFFC107), modifier = Modifier.size(22.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(best.timeRange(), style = MaterialTheme.typography.titleLarge)
-        }
-        Text(
-            text = "${best.waves.size} waves • ${best.durationMinutes} min session",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
-
     Subtitle("Wave Timeline")
     AnalyticsCard(contentPadding = 0) {
         WaveTimelineChart(departures, best, sunTimes)
@@ -128,6 +116,29 @@ private fun SurfSessionsSection(departures: List<Departure>, sessions: List<Surf
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
 
+    Subtitle("Recommended Session")
+    AnalyticsCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.Star, contentDescription = null, tint = Color(0xFFFFC107), modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(best.timeRange(), style = MaterialTheme.typography.titleLarge)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                Lucide.Waves,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = "${best.waves.size} waves • ${best.durationMinutes}min session",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+
     if (sessions.size > 1) {
         Subtitle("Alternative Sessions")
         sessions.drop(1).forEach { session ->
@@ -136,7 +147,7 @@ private fun SurfSessionsSection(departures: List<Departure>, sessions: List<Surf
                     Column(Modifier.weight(1f)) {
                         Text(session.timeRange(), style = MaterialTheme.typography.bodyLarge)
                         Text(
-                            text = "${session.durationMinutes} min session",
+                            text = "${session.durationMinutes}min session",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -190,7 +201,7 @@ private fun Double?.meters(): String = this?.let { String.format(Locale.US, "%.2
 
 private fun Double?.difference(): String = this?.let(AverageWaterLevels::formatDifference) ?: "–"
 
-private fun SurfSession.timeRange(): String = "${formatTime(start)} – ${formatTime(end)}"
+private fun SurfSession.timeRange(): String = "${formatTime(start)} - ${formatTime(end)}"
 
 internal fun formatTime(date: Date): String = SimpleDateFormat("HH:mm", Locale.getDefault()).format(date)
 
