@@ -84,7 +84,14 @@ object AverageWaterLevels {
     fun difference(lakeName: String, level: String?): String? {
         val average = levels[lakeName] ?: return null
         val current = level?.substringBefore(' ')?.toDoubleOrNull() ?: return null
-        val centimeters = Math.round((current - average) * 100)
+        return formatDifference(current - average)
+    }
+
+    fun average(lakeName: String): Double? = levels[lakeName]
+
+    /** Whole centimeters with a sign: "+7 cm", "-7 cm" or "±0 cm" */
+    fun formatDifference(meters: Double): String {
+        val centimeters = Math.round(meters * 100)
         return when {
             centimeters > 0 -> "+$centimeters cm"
             centimeters < 0 -> "$centimeters cm"
