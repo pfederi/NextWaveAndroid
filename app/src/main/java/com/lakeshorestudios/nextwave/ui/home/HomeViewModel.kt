@@ -86,9 +86,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             
             // Recalculate nearest station with the new location
             updateNearestStation()
-            
-            // Update weather for the current location
-            loadWeatherForCurrentLocation()
         }
         
         @Suppress("DEPRECATION")
@@ -181,9 +178,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 
                 // Load weather for favorite stations
                 loadWeatherForFavoriteStations()
-                
-                // Load weather for current location
-                loadWeatherForCurrentLocation()
             } catch (e: Exception) {
                 android.util.Log.e("HomeViewModel", "Error loading weather data: ${e.message}")
             }
@@ -226,25 +220,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 } catch (e: Exception) {
                     android.util.Log.e("HomeViewModel", "Error loading weather for station ${station.name}: ${e.message}")
                 }
-            }
-        }
-    }
-    
-    /**
-     * Load weather for the current location
-     */
-    private fun loadWeatherForCurrentLocation() {
-        val currentLocation = _uiState.value.currentLocation ?: return
-        
-        viewModelScope.launch {
-            try {
-                val weatherInfo = weatherRepository.getWeatherForLocation(
-                    currentLocation.latitude,
-                    currentLocation.longitude
-                ).first()
-                updateWeatherInfo("current_location", weatherInfo)
-            } catch (e: Exception) {
-                android.util.Log.e("HomeViewModel", "Error loading weather for current location: ${e.message}")
             }
         }
     }
@@ -723,9 +698,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 
                 // Load weather for favorite stations
                 loadWeatherForFavoriteStations()
-                
-                // Load weather for current location
-                loadWeatherForCurrentLocation()
                 
                 // Also load forecast data
                 loadForecastData()

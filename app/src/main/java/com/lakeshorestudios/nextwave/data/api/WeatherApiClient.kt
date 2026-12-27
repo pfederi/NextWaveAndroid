@@ -1,7 +1,7 @@
 package com.lakeshorestudios.nextwave.data.api
 
+import com.lakeshorestudios.nextwave.BuildConfig
 import com.lakeshorestudios.nextwave.data.models.ForecastResponse
-import com.lakeshorestudios.nextwave.data.models.WeatherResponse
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
@@ -11,79 +11,57 @@ import retrofit2.http.Query
 import java.util.concurrent.TimeUnit
 
 /**
- * Interface for OpenWeather API endpoints
+ * Weather endpoint of next-wave-api. The server holds the OpenWeather key and caches the
+ * forecast per station; the response is the unchanged OpenWeather 5-day/3-hour forecast.
  */
 interface WeatherApiService {
     @GET("weather")
-    suspend fun getCurrentWeather(
-        @Query("lat") latitude: Double,
-        @Query("lon") longitude: Double,
-        @Query("units") units: String = "metric",
-        @Query("appid") apiKey: String = API_KEY
-    ): WeatherResponse
-    
-    @GET("forecast")
     suspend fun getForecast(
         @Query("lat") latitude: Double,
-        @Query("lon") longitude: Double,
-        @Query("units") units: String = "metric",
-        @Query("appid") apiKey: String = API_KEY
+        @Query("lon") longitude: Double
     ): ForecastResponse
-    
-    companion object {
-        private val API_KEY = com.lakeshorestudios.nextwave.BuildConfig.WEATHER_API_KEY
-    }
 }
 
 /**
- * Client for the OpenWeather API
+ * Client for the OpenWeather forecast through next-wave-api
  */
-class WeatherApiClient {
-    private val apiService: WeatherApiService
-    
-    init {
-        val loggingInterceptor = HttpLoggingInterceptor().apply {
-            level = if (com.lakeshorestudios.nextwave.BuildConfig.DEBUG)
-                HttpLoggingInterceptor.Level.BODY else HttpLoggingInterceptor.Level.NONE
-        }
-        
-        val okHttpClient = OkHttpClient.Builder()
-            .addInterceptor(loggingInterceptor)
-            .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(15, TimeUnit.SECONDS)
-            .build()
-        
-        val retrofit = Retrofit.Builder()
-            .baseUrl("https://api.openweathermap.org/data/2.5/")
-            .client(okHttpClient)
-            .addConverterFactory(GsonConverterFactory.create())
-            .build()
-        
-        apiService = retrofit.create(WeatherApiService::class.java)
-    }
-    
+class WeatherApiClient(httpClient: OkHttpClient = defaultHttpClient()) {
+
+    private val apiService = Retrofit.Builder()
+        .baseUrl("https://api.nextwaveapp.ch/")
+        .client(httpClient)
+        .addConverterFactory(GsonConverterFactory.create())
+        .build()
+        .create(WeatherApiService::class.java)
+
     /**
-     * Get current weather for a location
-     */
-    suspend fun getCurrentWeather(latitude: Double, longitude: Double): WeatherResponse {
-        return apiService.getCurrentWeather(latitude, longitude)
-    }
-    
-    /**
-     * Get weather forecast for a location
+     * Get the weather forecast for a boat station. The server only answers for coordinates
+     * within 2 km of a station it knows.
      */
     suspend fun getForecast(latitude: Double, longitude: Double): ForecastResponse {
         return apiService.getForecast(latitude, longitude)
     }
-    
+
     companion object {
         @Volatile
         private var instance: WeatherApiClient? = null
-        
+
         fun getInstance(): WeatherApiClient {
             return instance ?: synchronized(this) {
                 instance ?: WeatherApiClient().also { instance = it }
             }
         }
+
+        private fun defaultHttpClient(): OkHttpClient {
+            val loggingInterceptor = HttpLoggingInterceptor().apply {
+                level = if (BuildConfig.DEBUG)
+                    HttpLoggingInterceptor.Level.BASIC else HttpLoggingInterceptor.Level.NONE
+            }
+            return OkHttpClient.Builder()
+                .addInterceptor(loggingInterceptor)
+                .connectTimeout(15, TimeUnit.SECONDS)
+                .readTimeout(15, TimeUnit.SECONDS)
+                .build()
+        }
     }
-} 
+}

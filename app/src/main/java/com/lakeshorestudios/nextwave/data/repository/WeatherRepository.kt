@@ -4,7 +4,6 @@ import android.content.Context
 import android.util.Log
 import com.lakeshorestudios.nextwave.data.api.WeatherApiClient
 import com.lakeshorestudios.nextwave.data.models.ForecastItem
-import com.lakeshorestudios.nextwave.data.models.PressureTrend
 import com.lakeshorestudios.nextwave.data.models.WeatherInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -19,7 +18,7 @@ import java.util.concurrent.ConcurrentHashMap
  */
 class WeatherRepository(private val context: Context) {
     
-    private val weatherApiClient = WeatherApiClient.getInstance()
+    private val forecastLoader = ForecastLoader(WeatherApiClient.getInstance()::getForecast)
     
     // Cache for weather data to avoid too many API calls
     private val weatherCache = ConcurrentHashMap<String, WeatherInfo>()
@@ -28,7 +27,7 @@ class WeatherRepository(private val context: Context) {
     private val forecastCache = ConcurrentHashMap<String, WeatherInfo>()
     
     // Store pressure history for each location
-    private val pressureHistory = ConcurrentHashMap<String, MutableList<Pair<Long, Int>>>()
+    private val pressureHistory = PressureHistory()
     
     /**
      * Get weather for a location
@@ -47,11 +46,11 @@ class WeatherRepository(private val context: Context) {
             
             // Fetch new data from API
             Log.d("WeatherRepository", "Fetching weather data for $cacheKey")
-            val weatherResponse = weatherApiClient.getCurrentWeather(latitude, longitude)
-            var weatherInfo = WeatherInfo.fromWeatherResponse(weatherResponse)
+            var weatherInfo = WeatherInfo.currentFrom(forecastLoader.getForecast(latitude, longitude))
+                ?: throw Exception("Empty forecast")
             
             // Calculate pressure trend
-            val pressureTrend = calculatePressureTrend(cacheKey, weatherInfo.pressure)
+            val pressureTrend = pressureHistory.record(cacheKey, weatherInfo.pressure)
             weatherInfo = weatherInfo.copy(pressureTrend = pressureTrend)
             
             // Cache the result
@@ -89,7 +88,7 @@ class WeatherRepository(private val context: Context) {
             
             // Fetch new data from API
             Log.d("WeatherRepository", "Fetching forecast data for $cacheKey")
-            val forecastResponse = weatherApiClient.getForecast(latitude, longitude)
+            val forecastResponse = forecastLoader.getForecast(latitude, longitude)
             
             // Find forecast for tomorrow
             val tomorrowForecast = findTomorrowForecast(forecastResponse.list)
@@ -233,46 +232,6 @@ class WeatherRepository(private val context: Context) {
     }
     
     /**
-     * Calculate pressure trend based on historical data
-     */
-    private fun calculatePressureTrend(locationKey: String, currentPressure: Int): PressureTrend {
-        // Get or create pressure history for this location
-        val history = pressureHistory.getOrPut(locationKey) { mutableListOf() }
-        
-        // Add current pressure to history
-        val currentTime = System.currentTimeMillis()
-        history.add(Pair(currentTime, currentPressure))
-        
-        // Remove entries older than 6 hours
-        val sixHoursAgo = currentTime - (6 * 60 * 60 * 1000)
-        history.removeAll { it.first < sixHoursAgo }
-        
-        // If we have less than 2 entries, we can't determine a trend
-        if (history.size < 2) {
-            return PressureTrend.STABLE
-        }
-        
-        // Sort by timestamp
-        val sortedHistory = history.sortedBy { it.first }
-        
-        // Compare oldest and newest pressure
-        val oldestPressure = sortedHistory.first().second
-        val newestPressure = sortedHistory.last().second
-        
-        // Calculate difference
-        val difference = newestPressure - oldestPressure
-        
-        // Define threshold for significant changes (2 hPa)
-        val threshold = 2
-        
-        return when {
-            difference > threshold -> PressureTrend.RISING
-            difference < -threshold -> PressureTrend.FALLING
-            else -> PressureTrend.STABLE
-        }
-    }
-    
-    /**
      * Check if cached data is still valid (less than 5 minutes old)
      */
     private fun isCacheValid(timestamp: Long): Boolean {
@@ -289,62 +248,13 @@ class WeatherRepository(private val context: Context) {
     }
     
     /**
-     * Force refresh weather data for a location
-     */
-    fun forceRefreshWeather(latitude: Double, longitude: Double): Flow<WeatherInfo> = flow {
-        try {
-            // Clear cache for this location
-            val cacheKey = "${latitude}_${longitude}"
-            weatherCache.remove(cacheKey)
-            
-            Log.d("WeatherRepository", "Force refreshing weather data for $cacheKey")
-            
-            // Fetch new data from API
-            val weatherResponse = weatherApiClient.getCurrentWeather(latitude, longitude)
-            var weatherInfo = WeatherInfo.fromWeatherResponse(weatherResponse)
-            
-            // Calculate pressure trend
-            val pressureTrend = calculatePressureTrend(cacheKey, weatherInfo.pressure)
-            weatherInfo = weatherInfo.copy(pressureTrend = pressureTrend)
-            
-            // Cache the result
-            weatherCache[cacheKey] = weatherInfo
-            
-            emit(weatherInfo)
-        } catch (e: Exception) {
-            Log.e("WeatherRepository", "Error fetching weather during force refresh: ${e.message}")
-            throw e
-        }
-    }.flowOn(Dispatchers.IO)
-    
-    /**
-     * Force refresh forecast data for a location
-     */
-    fun forceRefreshForecast(latitude: Double, longitude: Double): Flow<WeatherInfo> = flow {
-        try {
-            // Clear cache for this location
-            val cacheKey = "${latitude}_${longitude}_forecast"
-            forecastCache.remove(cacheKey)
-            
-            Log.d("WeatherRepository", "Force refreshing forecast data for $cacheKey")
-            
-            // Get fresh forecast
-            getForecastForLocation(latitude, longitude).collect { forecast ->
-                emit(forecast)
-            }
-        } catch (e: Exception) {
-            Log.e("WeatherRepository", "Error fetching forecast during force refresh: ${e.message}")
-            throw e
-        }
-    }.flowOn(Dispatchers.IO)
-    
-    /**
      * Clear all cached weather data
      */
     fun clearCache() {
         Log.d("WeatherRepository", "Clearing all cached weather data")
         weatherCache.clear()
         forecastCache.clear()
+        forecastLoader.clear()
     }
     
     /**
@@ -368,7 +278,7 @@ class WeatherRepository(private val context: Context) {
             
             // Fetch new data from API
             Log.d("WeatherRepository", "Fetching forecast data for specific time: $cacheKey")
-            val forecastResponse = weatherApiClient.getForecast(latitude, longitude)
+            val forecastResponse = forecastLoader.getForecast(latitude, longitude)
             
             // Convert the target time to Unix timestamp (seconds)
             val targetTimestamp = time.time / 1000
