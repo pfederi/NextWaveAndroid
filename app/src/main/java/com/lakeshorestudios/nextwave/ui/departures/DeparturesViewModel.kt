@@ -411,6 +411,8 @@ class DeparturesViewModel(
         }
     }
     
+    fun sunTimesOn(date: Date): SunTimes = lakeDataRepository.getSunTimes(date)
+
     /**
      * Load lake environment data (water temperature, water level, sun times)
      */

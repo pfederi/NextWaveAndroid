@@ -1,5 +1,6 @@
 package com.lakeshorestudios.nextwave.ui.departures
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -46,6 +47,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -80,6 +82,8 @@ import com.composables.icons.lucide.Cloud
 import com.composables.icons.lucide.CloudRain
 import com.composables.icons.lucide.CloudSun
 import com.composables.icons.lucide.Droplet
+import com.composables.icons.lucide.ChartColumn
+import com.composables.icons.lucide.List
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Moon
 import com.composables.icons.lucide.MoonStar
@@ -113,6 +117,11 @@ fun DeparturesScreen(
     val checkinCounts by checkinStore.counts.collectAsState()
     val myCheckins by checkinStore.mine.collectAsState()
     val checkinEnabled = settingsViewModel.enableWaveCheckIn
+
+    // Water level and best surf sessions instead of the departure list
+    var showAnalytics by rememberSaveable { mutableStateOf(false) }
+    val canShowAnalytics = !uiState.isLoading && uiState.error == null && uiState.departures.isNotEmpty()
+    BackHandler(enabled = showAnalytics) { showAnalytics = false }
 
     // A wave currently being shared (null when the sheet is closed).
     var shareTarget by remember { mutableStateOf<Departure?>(null) }
@@ -157,7 +166,7 @@ fun DeparturesScreen(
             TopAppBar(
                 title = { Text("NextWave", color = headerTextColor) },
                 navigationIcon = {
-                    IconButton(onClick = onBackClick) {
+                    IconButton(onClick = { if (showAnalytics) showAnalytics = false else onBackClick() }) {
                         Icon(
                             imageVector = Icons.Outlined.ArrowBack,
                             contentDescription = "Back",
@@ -166,6 +175,15 @@ fun DeparturesScreen(
                     }
                 },
                 actions = {
+                    if (canShowAnalytics) {
+                        IconButton(onClick = { showAnalytics = !showAnalytics }) {
+                            Icon(
+                                imageVector = if (showAnalytics) Lucide.List else Lucide.ChartColumn,
+                                contentDescription = if (showAnalytics) "Show departures" else "Show best surf sessions and water level",
+                                tint = headerTextColor
+                            )
+                        }
+                    }
                     // Per-station leaderboard
                     IconButton(
                         onClick = { uiState.station?.let { onLeaderboardClick(it.id) } }
@@ -242,6 +260,12 @@ fun DeparturesScreen(
                             textAlign = TextAlign.Center
                         )
                     }
+                } else if (showAnalytics && canShowAnalytics) {
+                    SpotAnalyticsView(
+                        lakeName = uiState.station?.lake.orEmpty(),
+                        departures = uiState.departures,
+                        sunTimes = remember(uiState.selectedDate) { viewModel.sunTimesOn(uiState.selectedDate) }
+                    )
                 } else {
                     // Departure list with sequential wave numbers
                     val departuresWithWaveNumbers = uiState.departures.mapIndexed { index, departure ->
