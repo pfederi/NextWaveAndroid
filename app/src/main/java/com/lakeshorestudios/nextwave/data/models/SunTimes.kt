@@ -1,6 +1,5 @@
 package com.lakeshorestudios.nextwave.data.models
 
-import com.google.gson.annotations.SerializedName
 import java.util.Date
 
 /**
@@ -34,20 +33,3 @@ enum class DaylightPhase {
     TWILIGHT,
     NIGHT
 }
-
-/**
- * API response from sunrise-sunset.org
- */
-data class SunTimesResponse(
-    val results: SunTimesResults,
-    val status: String
-)
-
-data class SunTimesResults(
-    val sunrise: String,
-    val sunset: String,
-    @SerializedName("civil_twilight_begin")
-    val civilTwilightBegin: String,
-    @SerializedName("civil_twilight_end")
-    val civilTwilightEnd: String
-)
