@@ -439,6 +439,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 if (_uiState.value.showWeatherInfo && nearestStation != null) {
                     loadWeatherForNearestStation()
                 }
+
+                // Load lake environment data for nearest station
+                nearestStation?.let { loadLakeEnvironmentData(it) }
             } catch (e: Exception) {
                 _uiState.update { currentState ->
                     currentState.copy(

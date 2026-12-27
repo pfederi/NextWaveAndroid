@@ -54,28 +54,41 @@ fun getWetsuitThickness(waterTemp: Double, airTemp: Double? = null): String? {
 }
 
 /**
- * Average water levels for Swiss lakes (in meters above sea level)
- * Used to calculate water level difference
+ * Average water levels for Swiss lakes (in meters above sea level), same values as iOS
+ * (Lake.referenceLevels). Keys are the lake names in stations.json.
  */
 object AverageWaterLevels {
     private val levels = mapOf(
         "Zürichsee" to 405.94,
-        "Vierwaldstättersee" to 433.60,
+        "Vierwaldstättersee" to 433.57,
         "Bodensee" to 395.60,
-        "Genfersee" to 372.00,
-        "Lac Léman" to 372.00,
-        "Thunersee" to 557.80,
-        "Brienzersee" to 563.70,
-        "Bielersee" to 429.30,
-        "Neuenburgersee" to 429.30,
+        "Lac Léman" to 372.05,
+        "Thunersee" to 557.66,
+        "Brienzersee" to 563.77,
+        "Lago Maggiore" to 193.49,
+        "Lago di Lugano" to 270.47,
+        "Bielersee" to 429.25,
+        "Neuenburgersee" to 429.29,
         "Murtensee" to 429.30,
-        "Zugersee" to 413.50,
-        "Walensee" to 419.20,
-        "Hallwilersee" to 449.30,
-        "Sempachersee" to 503.30,
-        "Lago Maggiore" to 193.50,
+        "Zugersee" to 413.57,
+        "Walensee" to 419.03,
+        "Hallwilersee" to 448.66,
+        "Aegerisee" to 723.76,
         "Greifensee" to 435.10
     )
 
-    fun getAverage(lakeName: String): Double? = levels[lakeName]
+    /**
+     * Difference between a level like "405.87 m.ü.M." and the lake's average, e.g. "-7 cm".
+     * Null if the level or the average is unknown.
+     */
+    fun difference(lakeName: String, level: String?): String? {
+        val average = levels[lakeName] ?: return null
+        val current = level?.substringBefore(' ')?.toDoubleOrNull() ?: return null
+        val centimeters = Math.round((current - average) * 100)
+        return when {
+            centimeters > 0 -> "+$centimeters cm"
+            centimeters < 0 -> "$centimeters cm"
+            else -> "±0 cm"
+        }
+    }
 }

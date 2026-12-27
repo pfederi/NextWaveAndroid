@@ -41,7 +41,7 @@ class LakeDataRepository {
                 val level = levelDeferred.await()
 
                 // Calculate water level difference from annual average
-                val waterLevelDiff = calculateWaterLevelDifference(lakeName, level?.level)
+                val waterLevelDiff = AverageWaterLevels.difference(lakeName, level?.level)
 
                 LakeEnvironmentData(
                     waterTemperature = temp?.temperature,
@@ -76,24 +76,6 @@ class LakeDataRepository {
      */
     fun getSunTimes(date: Date): SunTimes =
         SolarCalculator.sunTimes(date, SUN_TIMES_LATITUDE, SUN_TIMES_LONGITUDE, SWISS_ZONE)
-
-    /**
-     * Calculate the difference between current water level and annual average.
-     * Returns e.g. "+5 cm" or "-3 cm", or null if not calculable.
-     */
-    private fun calculateWaterLevelDifference(lakeName: String, levelString: String?): String? {
-        if (levelString.isNullOrBlank()) return null
-        val average = AverageWaterLevels.getAverage(lakeName) ?: return null
-
-        // Parse the level value, e.g. "405.81 m.ü.M." -> 405.81
-        val currentLevel = levelString.replace(Regex("[^0-9.]"), " ").trim().split(" ")
-            .firstOrNull()?.toDoubleOrNull() ?: return null
-
-        val diffMeters = currentLevel - average
-        val diffCm = (diffMeters * 100).toInt()
-
-        return if (diffCm >= 0) "+$diffCm cm" else "$diffCm cm"
-    }
 
     companion object {
         private const val TAG = "LakeDataRepository"
