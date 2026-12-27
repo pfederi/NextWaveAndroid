@@ -93,6 +93,7 @@ import com.composables.icons.lucide.Wind
 import com.lakeshorestudios.nextwave.data.models.DaylightPhase
 import com.lakeshorestudios.nextwave.data.models.LakeEnvironmentData
 import com.lakeshorestudios.nextwave.data.models.SunTimes
+import com.lakeshorestudios.nextwave.ui.components.FoilMatesStationEntry
 import com.lakeshorestudios.nextwave.data.models.WeatherInfo
 import com.lakeshorestudios.nextwave.data.models.getWetsuitThickness
 
@@ -214,6 +215,14 @@ fun DeparturesScreen(
                 borderColor = borderColor,
                 backgroundColor = whiteColor
             )
+
+            val currentStation = uiState.station
+            if (currentStation != null && settingsViewModel.showFoilMatesDocks) {
+                FoilMatesStationEntry(
+                    station = currentStation,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+                )
+            }
 
             // Content based on status
             Box(
