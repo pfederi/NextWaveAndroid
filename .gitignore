@@ -13,3 +13,7 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Build outputs and logs
+/app/release/
+firebase-debug.log
