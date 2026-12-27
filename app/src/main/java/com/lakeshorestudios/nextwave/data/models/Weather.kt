@@ -4,25 +4,6 @@ import com.google.gson.annotations.SerializedName
 import java.util.Date
 
 /**
- * Data class representing a weather response from OpenWeather API
- */
-data class WeatherResponse(
-    val coord: WeatherCoordinates,
-    val weather: List<Weather>,
-    val base: String,
-    val main: Main,
-    val visibility: Int,
-    val wind: Wind,
-    val clouds: Clouds,
-    val dt: Long,
-    val sys: Sys,
-    val timezone: Int,
-    val id: Long,
-    val name: String,
-    val cod: Int
-)
-
-/**
  * Data class representing coordinates for weather
  */
 data class WeatherCoordinates(
@@ -73,17 +54,6 @@ data class Wind(
  */
 data class Clouds(
     val all: Int
-)
-
-/**
- * Data class representing system data
- */
-data class Sys(
-    val type: Int? = null,
-    val id: Int? = null,
-    val country: String,
-    val sunrise: Long,
-    val sunset: Long
 )
 
 /**
@@ -142,21 +112,23 @@ data class WeatherInfo(
     
     companion object {
         /**
-         * Create WeatherInfo from WeatherResponse
+         * Current weather: the first (nearest) step of the forecast, as on iOS.
+         * Null if the forecast is empty.
          */
-        fun fromWeatherResponse(response: WeatherResponse): WeatherInfo {
-            val weather = response.weather.firstOrNull() ?: Weather(0, "Unknown", "Unknown", "01d")
+        fun currentFrom(forecast: ForecastResponse): WeatherInfo? {
+            val item = forecast.list.firstOrNull() ?: return null
+            val weather = item.weather.firstOrNull() ?: Weather(0, "Unknown", "Unknown", "01d")
             return WeatherInfo(
-                temperature = response.main.temp,
-                tempMin = response.main.tempMin,
-                tempMax = response.main.tempMax,
-                windSpeed = response.wind.speed,
-                windDeg = response.wind.deg,
-                windGust = response.wind.gust,
-                pressure = response.main.pressure,
+                temperature = item.main.temp,
+                tempMin = item.main.tempMin,
+                tempMax = item.main.tempMax,
+                windSpeed = item.wind.speed,
+                windDeg = item.wind.deg,
+                windGust = item.wind.gust,
+                pressure = item.main.pressure,
                 description = weather.description,
                 iconUrl = "https://openweathermap.org/img/wn/${weather.icon}@2x.png",
-                humidity = response.main.humidity
+                humidity = item.main.humidity
             )
         }
         

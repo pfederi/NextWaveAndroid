@@ -1,8 +1,7 @@
 package com.lakeshorestudios.nextwave.data.repository
 
-import android.content.Context
 import android.util.Log
-import com.lakeshorestudios.nextwave.data.api.AlplakesApiClient
+import com.lakeshorestudios.nextwave.data.api.LakeTemperaturesApiClient
 import com.lakeshorestudios.nextwave.data.api.VesselDataApiClient
 import com.lakeshorestudios.nextwave.data.models.AverageWaterLevels
 import com.lakeshorestudios.nextwave.data.models.LakeEnvironmentData
@@ -21,11 +20,11 @@ import java.util.Date
 
 /**
  * Repository that manages water temperature, water levels, and sun times data.
- * Lake data comes from the Alplakes and VesselData APIs, sun times are computed on the device.
+ * Lake data comes from next-wave-api, sun times are computed on the device.
  */
-class LakeDataRepository(context: Context) {
+class LakeDataRepository {
 
-    private val alplakesApiClient = AlplakesApiClient.getInstance(context)
+    private val lakeTemperaturesApiClient = LakeTemperaturesApiClient.getInstance()
     private val vesselDataApiClient = VesselDataApiClient.getInstance()
 
     /**
@@ -35,7 +34,7 @@ class LakeDataRepository(context: Context) {
     fun getLakeEnvironmentData(lakeName: String, date: Date): Flow<LakeEnvironmentData> = flow {
         try {
             val data = coroutineScope {
-                val tempDeferred = async { alplakesApiClient.getWaterTemperature(lakeName) }
+                val tempDeferred = async { lakeTemperaturesApiClient.getWaterTemperature(lakeName) }
                 val levelDeferred = async { vesselDataApiClient.getWaterLevel(lakeName) }
 
                 val temp = tempDeferred.await()
@@ -62,7 +61,7 @@ class LakeDataRepository(context: Context) {
      * Get water temperature only for a lake.
      */
     suspend fun getWaterTemperature(lakeName: String): WaterTemperature? {
-        return alplakesApiClient.getWaterTemperature(lakeName)
+        return lakeTemperaturesApiClient.getWaterTemperature(lakeName)
     }
 
     /**
@@ -105,9 +104,9 @@ class LakeDataRepository(context: Context) {
         @Volatile
         private var instance: LakeDataRepository? = null
 
-        fun getInstance(context: Context): LakeDataRepository {
+        fun getInstance(): LakeDataRepository {
             return instance ?: synchronized(this) {
-                instance ?: LakeDataRepository(context.applicationContext).also { instance = it }
+                instance ?: LakeDataRepository().also { instance = it }
             }
         }
     }

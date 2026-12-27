@@ -18,12 +18,6 @@ android {
         versionName = "4.0.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-
-        // Weather API key - override via local.properties or environment variable
-        val weatherApiKey = project.findProperty("WEATHER_API_KEY") as? String
-            ?: System.getenv("WEATHER_API_KEY")
-            ?: "06de570cc7607ea17842332e0be7a605"
-        buildConfigField("String", "WEATHER_API_KEY", "\"$weatherApiKey\"")
     }
 
     // Signing-Konfiguration aus local.properties
@@ -97,6 +91,10 @@ android {
     }
     composeOptions {
         kotlinCompilerExtensionVersion = "1.5.10"
+    }
+    testOptions {
+        // android.util.Log is not mocked in local unit tests
+        unitTests.isReturnDefaultValues = true
     }
     packaging {
         resources {
