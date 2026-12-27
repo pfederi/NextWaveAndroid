@@ -25,6 +25,9 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     private var _showPromoTiles = mutableStateOf(true)
     val showPromoTiles: Boolean get() = _showPromoTiles.value
 
+    private var _showFoilMatesDocks = mutableStateOf(true)
+    val showFoilMatesDocks: Boolean get() = _showFoilMatesDocks.value
+
     // Theme: "system", "light", "dark"
     private var _themeMode = mutableStateOf("system")
     val themeMode: String get() = _themeMode.value
@@ -50,6 +53,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         _showNearestStation.value = sharedPreferences.getBoolean(KEY_SHOW_NEAREST_STATION, true)
         _showWeatherInfo.value = sharedPreferences.getBoolean(KEY_SHOW_WEATHER_INFO, true)
         _showPromoTiles.value = sharedPreferences.getBoolean(KEY_SHOW_PROMO_TILES, true)
+        _showFoilMatesDocks.value = sharedPreferences.getBoolean(KEY_SHOW_FOIL_MATES_DOCKS, true)
         _themeMode.value = sharedPreferences.getString(KEY_THEME_MODE, "system") ?: "system"
         _enableWaveCheckIn.value = sharedPreferences.getBoolean(KEY_ENABLE_WAVE_CHECKIN, true)
         _checkinName.value = sharedPreferences.getString(KEY_CHECKIN_NAME, "") ?: ""
@@ -80,6 +84,13 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         _showPromoTiles.value = show
         viewModelScope.launch {
             sharedPreferences.edit().putBoolean(KEY_SHOW_PROMO_TILES, show).apply()
+        }
+    }
+
+    fun setShowFoilMatesDocks(show: Boolean) {
+        _showFoilMatesDocks.value = show
+        viewModelScope.launch {
+            sharedPreferences.edit().putBoolean(KEY_SHOW_FOIL_MATES_DOCKS, show).apply()
         }
     }
 
@@ -132,6 +143,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         const val KEY_SHOW_NEAREST_STATION = "show_nearest_station"
         const val KEY_SHOW_WEATHER_INFO = "show_weather_info"
         const val KEY_SHOW_PROMO_TILES = "show_promo_tiles"
+        const val KEY_SHOW_FOIL_MATES_DOCKS = "show_foil_mates_docks"
         const val KEY_THEME_MODE = "theme_mode"
         const val KEY_ENABLE_WAVE_CHECKIN = "enable_wave_checkin"
         const val KEY_CHECKIN_NAME = "checkin_name"

@@ -1,5 +1,8 @@
 package com.lakeshorestudios.nextwave.ui.settings
 
+import com.lakeshorestudios.nextwave.R
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
@@ -199,6 +202,13 @@ fun SettingsScreen(
                     )
                     Divider(modifier = Modifier.padding(start = 56.dp))
                     SettingsToggle(
+                        icon = ImageVector.vectorResource(R.drawable.ic_foilmates_mark),
+                        title = "Show Foil Mates Docks",
+                        checked = viewModel.showFoilMatesDocks,
+                        onCheckedChange = { viewModel.setShowFoilMatesDocks(it) }
+                    )
+                    Divider(modifier = Modifier.padding(start = 56.dp))
+                    SettingsToggle(
                         icon = Lucide.Image,
                         title = "Show Promo Tiles",
                         checked = viewModel.showPromoTiles,
@@ -343,7 +353,7 @@ fun SettingsScreen(
                             openUrl(context, "https://play.google.com/store/search?q=7lll+water&c=apps")
                         }
                         LinkBulletPoint("Foil Mates") {
-                            openUrl(context, "https://play.google.com/store/search?q=foil+mates&c=apps")
+                            openUrl(context, "https://play.google.com/store/apps/details?id=com.rixxsol.foilup.foilup")
                         }
                         LinkBulletPoint("Foilmotion") {
                             openUrl(context, "https://foilmotion.webchoice.ch/")
