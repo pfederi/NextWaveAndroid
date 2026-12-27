@@ -276,7 +276,8 @@ private fun openFoilMates(context: Context) {
 }
 
 private fun openUrl(context: Context, url: String): Boolean = try {
-    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+    // Own task, so returning to NextWave shows NextWave and not Foil Mates on top of it
+    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     true
 } catch (e: ActivityNotFoundException) {
     false
