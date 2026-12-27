@@ -3,45 +3,43 @@ package com.lakeshorestudios.nextwave.data.repository
 import android.content.Context
 import android.util.Log
 import com.lakeshorestudios.nextwave.data.api.AlplakesApiClient
-import com.lakeshorestudios.nextwave.data.api.SunTimesApiClient
 import com.lakeshorestudios.nextwave.data.api.VesselDataApiClient
 import com.lakeshorestudios.nextwave.data.models.AverageWaterLevels
 import com.lakeshorestudios.nextwave.data.models.LakeEnvironmentData
 import com.lakeshorestudios.nextwave.data.models.SunTimes
 import com.lakeshorestudios.nextwave.data.models.WaterLevel
 import com.lakeshorestudios.nextwave.data.models.WaterTemperature
+import com.lakeshorestudios.nextwave.data.utils.SolarCalculator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import java.time.ZoneId
 import java.util.Date
 
 /**
  * Repository that manages water temperature, water levels, and sun times data.
- * Coordinates data from Alplakes API, VesselData API, and Sunrise-Sunset API.
+ * Lake data comes from the Alplakes and VesselData APIs, sun times are computed on the device.
  */
 class LakeDataRepository(context: Context) {
 
     private val alplakesApiClient = AlplakesApiClient.getInstance(context)
     private val vesselDataApiClient = VesselDataApiClient.getInstance()
-    private val sunTimesApiClient = SunTimesApiClient.getInstance()
 
     /**
      * Get all environmental data for a lake on a specific date.
-     * Fetches water temperature, water level, and sun times in parallel.
+     * Fetches water temperature and water level in parallel; sun times are computed on the device.
      */
     fun getLakeEnvironmentData(lakeName: String, date: Date): Flow<LakeEnvironmentData> = flow {
         try {
             val data = coroutineScope {
                 val tempDeferred = async { alplakesApiClient.getWaterTemperature(lakeName) }
                 val levelDeferred = async { vesselDataApiClient.getWaterLevel(lakeName) }
-                val sunTimesDeferred = async { sunTimesApiClient.getSunTimes(date) }
 
                 val temp = tempDeferred.await()
                 val level = levelDeferred.await()
-                val sunTimes = sunTimesDeferred.await()
 
                 // Calculate water level difference from annual average
                 val waterLevelDiff = calculateWaterLevelDifference(lakeName, level?.level)
@@ -50,7 +48,7 @@ class LakeDataRepository(context: Context) {
                     waterTemperature = temp?.temperature,
                     waterLevel = level?.level,
                     waterLevelDifference = waterLevelDiff,
-                    sunTimes = sunTimes
+                    sunTimes = getSunTimes(date)
                 )
             }
             emit(data)
@@ -75,11 +73,10 @@ class LakeDataRepository(context: Context) {
     }
 
     /**
-     * Get sun times for a specific date.
+     * Get sun times for a specific date, at a fixed point in central Switzerland like iOS.
      */
-    suspend fun getSunTimes(date: Date): SunTimes? {
-        return sunTimesApiClient.getSunTimes(date)
-    }
+    fun getSunTimes(date: Date): SunTimes =
+        SolarCalculator.sunTimes(date, SUN_TIMES_LATITUDE, SUN_TIMES_LONGITUDE, SWISS_ZONE)
 
     /**
      * Calculate the difference between current water level and annual average.
@@ -101,6 +98,9 @@ class LakeDataRepository(context: Context) {
 
     companion object {
         private const val TAG = "LakeDataRepository"
+        private const val SUN_TIMES_LATITUDE = 47.0136
+        private const val SUN_TIMES_LONGITUDE = 8.4324
+        private val SWISS_ZONE: ZoneId = ZoneId.of("Europe/Zurich")
 
         @Volatile
         private var instance: LakeDataRepository? = null
