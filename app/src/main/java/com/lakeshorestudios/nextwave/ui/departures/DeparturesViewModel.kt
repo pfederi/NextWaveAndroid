@@ -63,7 +63,7 @@ class DeparturesViewModel(
     private val transportApiClient = TransportApiClient.getInstance()
     private val favoritesManager = FavoritesManager.getInstance(application)
     private val weatherRepository = WeatherRepository.getInstance(application)
-    private val lakeDataRepository = LakeDataRepository.getInstance(application)
+    private val lakeDataRepository = LakeDataRepository.getInstance()
     private val shipApiClient = ShipApiClient.getInstance()
     private val sharedPreferences = application.getSharedPreferences("app_settings", Context.MODE_PRIVATE)
     
