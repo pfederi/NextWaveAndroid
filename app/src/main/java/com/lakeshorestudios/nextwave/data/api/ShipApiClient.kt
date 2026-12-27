@@ -5,6 +5,8 @@ import com.google.gson.Gson
 import com.google.gson.annotations.SerializedName
 import com.lakeshorestudios.nextwave.data.utils.readTextWithTimeout
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.net.URL
 import java.text.SimpleDateFormat
@@ -17,10 +19,14 @@ import java.util.concurrent.ConcurrentHashMap
  * Endpoint: https://api.nextwaveapp.ch/ships
  * Returns ship names mapped to course numbers for upcoming days.
  */
-class ShipApiClient {
+class ShipApiClient(
+    private val fetch: suspend () -> String = { URL(SHIPS_URL).readTextWithTimeout() },
+    private val today: () -> Date = ::Date
+) {
 
     // Cache: "yyyy-MM-dd_courseNumber" -> shipName
     private val shipNameCache = ConcurrentHashMap<String, String>()
+    private val mutex = Mutex()
     @Volatile private var lastFetchDate: String? = null
 
     /**
@@ -35,9 +41,11 @@ class ShipApiClient {
         // Check cache first
         shipNameCache[cacheKey]?.let { return@withContext it }
 
-        // Fetch if we haven't fetched today
-        if (lastFetchDate != dateString) {
-            fetchShipData()
+        // Fetch if we haven't fetched today; parallel lookups wait for the same request
+        mutex.withLock {
+            if (lastFetchDate != dateFormat.format(today())) {
+                fetchShipData()
+            }
         }
 
         shipNameCache[cacheKey]
@@ -48,10 +56,9 @@ class ShipApiClient {
      */
     private suspend fun fetchShipData() {
         try {
-            val url = "https://api.nextwaveapp.ch/ships"
-            Log.d(TAG, "Fetching ship deployments from: $url")
+            Log.d(TAG, "Fetching ship deployments from: $SHIPS_URL")
 
-            val responseText = URL(url).readTextWithTimeout()
+            val responseText = fetch()
             val response = Gson().fromJson(responseText, ShipResponse::class.java)
 
             val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
@@ -64,7 +71,7 @@ class ShipApiClient {
                 }
             }
 
-            lastFetchDate = dateFormat.format(Date())
+            lastFetchDate = dateFormat.format(today())
             Log.d(TAG, "Cached ${shipNameCache.size} ship assignments")
         } catch (e: Exception) {
             Log.e(TAG, "Error fetching ship data: ${e.message}")
@@ -73,6 +80,7 @@ class ShipApiClient {
 
     companion object {
         private const val TAG = "ShipApiClient"
+        private const val SHIPS_URL = "https://api.nextwaveapp.ch/ships"
 
         @Volatile
         private var instance: ShipApiClient? = null
